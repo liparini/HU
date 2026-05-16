@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentes — Análise de Requisitos</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-bg: #ffffff;
+      --color-bg-secondary: #f7f7f5;
+      --color-bg-tertiary: #f0efe9;
+      --color-text-primary: #1a1a18;
+      --color-text-secondary: #6b6b66;
+      --color-border: rgba(0,0,0,0.12);
+      --color-border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", "Fira Code", monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --color-bg: #1a1a18;
+        --color-bg-secondary: #242420;
+        --color-bg-tertiary: #2c2c28;
+        --color-text-primary: #e8e8e0;
+        --color-text-secondary: #9c9a92;
+        --color-border: rgba(255,255,255,0.1);
+        --color-border-md: rgba(255,255,255,0.2);
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    .page { max-width: 780px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 2rem;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: #EEEDFE;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      color: #534AB7; font-size: 18px;
+    }
+    .logo-text { font-size: 15px; font-weight: 500; }
+    .logo-sub  { font-size: 12px; color: var(--color-text-secondary); margin-top: 1px; }
+
+    h1 { font-size: 26px; font-weight: 600; letter-spacing: -.3px; margin-bottom: 8px; }
+    .subtitle { font-size: 15px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 2rem; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab {
+      padding: 7px 16px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--color-border-md);
+      font-size: 13px; font-family: var(--font);
+      cursor: pointer;
+      background: transparent;
+      color: var(--color-text-secondary);
+      transition: all .15s;
+    }
+    .tab:hover { background: var(--color-bg-secondary); }
+    .tab.active {
+      background: var(--color-bg-secondary);
+      color: var(--color-text-primary);
+      font-weight: 500;
+      border-color: var(--color-border-md);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Agent cards ── */
+    .agent-card {
+      background: var(--color-bg);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 12px;
+    }
+    .agent-card.orchestrator { border-color: #534AB7; border-width: 1px; }
+    .agent-card.effort-card-new { border-color: #639922; border-width: 1px; }
+
+    .agent-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .agent-icon {
+      width: 36px; height: 36px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; flex-shrink: 0;
+    }
+    .icon-purple { background: #EEEDFE; color: #534AB7; }
+    .icon-teal   { background: #E1F5EE; color: #0F6E56; }
+    .icon-amber  { background: #FAEEDA; color: #854F0B; }
+    .icon-coral  { background: #FAECE7; color: #993C1D; }
+    .icon-blue   { background: #E6F1FB; color: #185FA5; }
+    .icon-green  { background: #EAF3DE; color: #3B6D11; }
+
+    .agent-title { font-size: 14px; font-weight: 500; }
+    .agent-role  { font-size: 12px; color: var(--color-text-secondary); }
+    .agent-desc  { font-size: 13px; color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 10px; }
+    .skills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .skill {
+      font-size: 11px; padding: 3px 9px; border-radius: 99px;
+      border: 0.5px solid var(--color-border);
+      color: var(--color-text-secondary);
+      background: var(--color-bg-secondary);
+    }
+    .sub-agents { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .arrow-down { text-align: center; color: var(--color-text-secondary); padding: 4px 0; font-size: 16px; }
+
+    .new-badge {
+      font-size: 10px; font-weight: 500;
+      padding: 2px 7px; border-radius: 99px;
+      background: #EAF3DE; color: #3B6D11;
+      border: 0.5px solid #97C459;
+      margin-left: 6px; vertical-align: middle;
+    }
+
+    /* ── Code ── */
+    .code-label { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+    .code-block {
+      background: var(--color-bg-secondary);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1rem;
+      font-family: var(--font-mono);
+      font-size: 12px; line-height: 1.7;
+      overflow-x: auto; white-space: pre;
+      color: var(--color-text-primary);
+      margin-bottom: 1.25rem;
+    }
+    .code-note {
+      font-size: 12px; color: var(--color-text-secondary); line-height: 1.6;
+      margin-bottom: 1.25rem; padding: 10px 12px;
+      border-left: 2px solid var(--color-border-md);
+      background: var(--color-bg-secondary);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    }
+
+    /* ── Demo ── */
+    .demo-area { margin-bottom: 1rem; }
+    .demo-area label { font-size: 13px; font-weight: 500; display: block; margin-bottom: 8px; }
+    textarea {
+      width: 100%;
+      border: 0.5px solid var(--color-border-md);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 13px;
+      background: var(--color-bg);
+      color: var(--color-text-primary);
+      font-family: var(--font);
+      resize: vertical; min-height: 90px;
+    }
+    textarea:focus { outline: none; border-color: #534AB7; }
+
+    .run-btn {
+      margin-top: 10px; padding: 9px 22px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--color-border-md);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer;
+      background: var(--color-bg-secondary);
+      color: var(--color-text-primary);
+      font-family: var(--font);
+      transition: background .15s;
+    }
+    .run-btn:hover { background: var(--color-bg-tertiary); }
+    .run-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* Config row */
+    .config-row {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 10px; flex-wrap: wrap;
+    }
+    .config-row label { font-size: 12px; color: var(--color-text-secondary); }
+    .config-row input[type=text] {
+      flex: 1; min-width: 220px;
+      border: 0.5px solid var(--color-border-md);
+      border-radius: var(--radius-md);
+      padding: 7px 10px; font-size: 12px;
+      background: var(--color-bg); color: var(--color-text-primary);
+      font-family: var(--font-mono);
+    }
+    .config-row input[type=text]:focus { outline: none; border-color: #534AB7; }
+
+    /* Step indicator */
+    .step-row {
+      display: flex; align-items: center; gap: 6px;
+      margin: 16px 0 10px; flex-wrap: wrap;
+    }
+    .step-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--color-border-md); transition: background .3s;
+    }
+    .step-dot.done   { background: #1D9E75; }
+    .step-dot.active { background: #534AB7; }
+    .step-label { font-size: 12px; color: var(--color-text-secondary); }
+
+    /* Output blocks */
+    .output-block {
+      background: var(--color-bg);
+      border: 0.5px solid var(--color-border);
+      border-radius: var(--radius-md);
+      padding: 1rem; margin-bottom: 10px;
+      display: none;
+    }
+    .output-block.visible { display: block; }
+    .output-header {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px; font-size: 13px; font-weight: 500;
+    }
+    .output-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .dot-purple { background: #534AB7; }
+    .dot-teal   { background: #1D9E75; }
+    .dot-amber  { background: #BA7517; }
+    .dot-coral  { background: #D85A30; }
+    .dot-green  { background: #3B6D11; }
+    .output-body { font-size: 13px; color: var(--color-text-secondary); line-height: 1.7; }
+    .output-body strong { color: var(--color-text-primary); font-weight: 500; }
+
+    /* Effort summary */
+    .effort-summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 12px; }
+    .ecard { background: var(--color-bg-secondary); border-radius: var(--radius-md); padding: 12px; text-align: center; }
+    .ecard .val { font-size: 24px; font-weight: 600; }
+    .ecard .lbl { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+    .val-blue  { color: #185FA5; }
+    .val-amber { color: #BA7517; }
+    .val-green { color: #3B6D11; }
+
+    /* Footer */
+    .footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 0.5px solid var(--color-border); font-size: 12px; color: var(--color-text-secondary); }
+
+    @media (max-width: 520px) {
+      .sub-agents { grid-template-columns: 1fr; }
+      .effort-summary { grid-template-columns: repeat(3,1fr); }
+      h1 { font-size: 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="top-bar">
+    <div class="logo-icon"><i class="ti ti-robot"></i></div>
+    <div>
+      <div class="logo-text">ReqAgents</div>
+      <div class="logo-sub">Sistema multiagente para análise de requisitos</div>
+    </div>
+  </div>
+
+  <h1>Análise de Requisitos com IA</h1>
+  <p class="subtitle">Cinco agentes especializados coordenados por um orquestrador: histórias de usuário, critérios de aceitação, riscos, priorização e estimativa de esforço.</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showPanel('arch',this)">Arquitetura</button>
+    <button class="tab" onclick="showPanel('code',this)">Código</button>
+    <button class="tab" onclick="showPanel('demo',this)">Simulação</button>
+  </div>
+
+  <!-- ── ARCH ── -->
+  <div id="panel-arch" class="panel active">
+    <div class="agent-card orchestrator">
+      <div class="agent-header">
+        <div class="agent-icon icon-purple"><i class="ti ti-robot"></i></div>
+        <div>
+          <div class="agent-title">🎯 Agente Orquestrador</div>
+          <div class="agent-role">Coordena todos os agentes</div>
+        </div>
+      </div>
+      <div class="agent-desc">Recebe a demanda bruta, divide em subtarefas e distribui para os agentes especializados. Consolida os resultados e garante consistência entre as saídas.</div>
+      <div class="skills">
+        <span class="skill">Decomposição de tarefas</span>
+        <span class="skill">Gerenciamento de contexto</span>
+        <span class="skill">Validação cruzada</span>
+      </div>
+    </div>
+
+    <div class="arrow-down">↓</div>
+
+    <div class="sub-agents">
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-icon icon-teal"><i class="ti ti-user-check"></i></div>
+          <div>
+            <div class="agent-title">📝 Histórias de Usuário</div>
+            <div class="agent-role">User Story Writer</div>
+          </div>
+        </div>
+        <div class="agent-desc">Transforma requisitos em histórias "Como [persona], quero [ação], para [benefício]" com critérios de aceitação.</div>
+        <div class="skills"><span class="skill">Formato BDD</span><span class="skill">Critérios</span></div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-icon icon-amber"><i class="ti ti-list-check"></i></div>
+          <div>
+            <div class="agent-title">📋 Critérios & Regras</div>
+            <div class="agent-role">Acceptance Criteria Agent</div>
+          </div>
+        </div>
+        <div class="agent-desc">Define regras de negócio e critérios de aceitação no formato Dado/Quando/Então.</div>
+        <div class="skills"><span class="skill">Given/When/Then</span><span class="skill">Regras de negócio</span></div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-icon icon-coral"><i class="ti ti-alert-triangle"></i></div>
+          <div>
+            <div class="agent-title">⚠️ Riscos & Gaps</div>
+            <div class="agent-role">Risk Analyst Agent</div>
+          </div>
+        </div>
+        <div class="agent-desc">Identifica ambiguidades, requisitos faltantes, riscos técnicos e inconsistências.</div>
+        <div class="skills"><span class="skill">Análise de gaps</span><span class="skill">Ambiguidades</span></div>
+      </div>
+
+      <div class="agent-card">
+        <div class="agent-header">
+          <div class="agent-icon icon-blue"><i class="ti ti-table"></i></div>
+          <div>
+            <div class="agent-title">📊 Priorização</div>
+            <div class="agent-role">Prioritization Agent</div>
+          </div>
+        </div>
+        <div class="agent-desc">Aplica MoSCoW e WSJF para priorizar histórias e sugerir o backlog inicial.</div>
+        <div class="skills"><span class="skill">MoSCoW</span><span class="skill">WSJF</span></div>
+      </div>
+
+      <div class="agent-card effort-card-new" style="grid-column: 1 / -1;">
+        <div class="agent-header">
+          <div class="agent-icon icon-green"><i class="ti ti-chart-bar"></i></div>
+          <div>
+            <div class="agent-title">⏱️ Estimativa de Esforço <span class="new-badge">sequencial</span></div>
+            <div class="agent-role">Effort Estimation Agent</div>
+          </div>
+        </div>
+        <div class="agent-desc">Lê as histórias geradas e estima o esforço em story points (escala Fibonacci) com justificativa por complexidade, incerteza e dependências. Calcula total e sprints sugeridos.</div>
+        <div class="skills">
+          <span class="skill">Story Points (Fibonacci)</span>
+          <span class="skill">Complexidade técnica</span>
+          <span class="skill">Incerteza & risco</span>
+          <span class="skill">Planejamento de sprint</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CODE ── -->
+  <div id="panel-code" class="panel">
+
+    <div class="code-label">1. Configuração dos agentes</div>
+    <div class="code-block">const WORKER_URL = "https://SEU-WORKER.workers.dev"; // troque pela URL do seu Worker
+
+const agents = {
+  stories: {
+    system: `Você é especialista em histórias de usuário ágeis.
+Formato: "Como [persona], quero [ação], para [benefício]."
+Liste de 2 a 4 histórias numeradas (US-1, US-2...) com critérios de aceitação.
+Responda em português.`
+  },
+  criteria: {
+    system: `Você escreve critérios de aceitação no formato BDD (Dado/Quando/Então).
+Escreva 2-3 cenários cobrindo caminho feliz e bordas. Responda em português.`
+  },
+  risks: {
+    system: `Analista de riscos. Identifique 3-5 ambiguidades, gaps e riscos técnicos.
+Liste numerado com 1 linha por item. Responda em português.`
+  },
+  prio: {
+    system: `Priorize com MoSCoW (Must/Should/Could/Won't). Justifique brevemente cada item.
+Responda em português.`
+  },
+  effort: {
+    system: `Especialista em estimativa ágil. Estime cada história em story points (Fibonacci: 1,2,3,5,8,13,21).
+Formato por história:
+  [US-X] Nome curto
+  → Story points: N
+  → Complexidade: baixa/média/alta
+  → Incerteza: baixo/médio/alto
+  → Justificativa: (1 linha)
+Ao final:
+  TOTAL: X story points
+  SPRINTS: Y (velocidade 20 SP/sprint)
+Responda em português.`
+  }
+};</div>
+
+    <div class="code-label">2. Orquestrador (paralelo + sequencial)</div>
+    <div class="code-block">async function callAgent(key, message) {
+  const res = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: agents[key].system,
+      messages: [{ role: "user", content: message }]
+    })
+  });
+  const data = await res.json();
+  return data.content[0].text;
+}
+
+async function orchestrate(requirement) {
+  // Fase 1 — paralelo: agentes independentes
+  const [stories, criteria, risks, prio] = await Promise.all([
+    callAgent("stories",  "Requisito: " + requirement),
+    callAgent("criteria", "Requisito: " + requirement),
+    callAgent("risks",    "Requisito: " + requirement),
+    callAgent("prio",     "Requisito: " + requirement),
+  ]);
+
+  // Fase 2 — sequencial: esforço depende das histórias prontas
+  const effort = await callAgent("effort",
+    "Estime o esforço para estas histórias:\n\n" + stories
+  );
+
+  return { stories, criteria, risks, prio, effort };
+}</div>
+
+    <div class="code-note">
+      💡 <strong>Fase 1 paralela</strong> reduz o tempo total para o tempo do agente mais lento, em vez de somar todos.
+      A <strong>Fase 2 é sequencial</strong> pois o agente de esforço precisa das histórias já escritas para estimar com precisão.
+    </div>
+  </div>
+
+  <!-- ── DEMO ── -->
+  <div id="panel-demo" class="panel">
+
+    <div class="config-row" style="margin-bottom:1rem;">
+      <label>🔗 URL do Worker:</label>
+      <input type="text" id="worker-url" placeholder="https://seu-worker.seu-usuario.workers.dev" />
+    </div>
+
+    <div class="demo-area">
+      <label>Requisito de entrada</label>
+      <textarea id="req-input">O usuário precisa se cadastrar na plataforma usando e-mail e senha. Após o cadastro, deve receber um e-mail de confirmação. Usuários não confirmados não podem acessar o sistema.</textarea>
+    </div>
+
+    <button class="run-btn" id="run-btn" onclick="runDemo()">▶ Analisar requisito</button>
+
+    <div class="step-row" id="step-row" style="display:none">
+      <div class="step-dot" id="dot-0"></div>
+      <div class="step-dot" id="dot-1"></div>
+      <div class="step-dot" id="dot-2"></div>
+      <div class="step-dot" id="dot-3"></div>
+      <div class="step-dot" id="dot-4"></div>
+      <span class="step-label" id="step-label">Iniciando...</span>
+    </div>
+
+    <div class="output-block" id="out-stories">
+      <div class="output-header"><span class="output-dot dot-purple"></span>📝 Histórias de Usuário</div>
+      <div class="output-body" id="body-stories"></div>
+    </div>
+    <div class="output-block" id="out-criteria">
+      <div class="output-header"><span class="output-dot dot-teal"></span>✅ Critérios de Aceitação</div>
+      <div class="output-body" id="body-criteria"></div>
+    </div>
+    <div class="output-block" id="out-risks">
+      <div class="output-header"><span class="output-dot dot-coral"></span>⚠️ Riscos & Gaps</div>
+      <div class="output-body" id="body-risks"></div>
+    </div>
+    <div class="output-block" id="out-prio">
+      <div class="output-header"><span class="output-dot dot-amber"></span>📊 Priorização MoSCoW</div>
+      <div class="output-body" id="body-prio"></div>
+    </div>
+    <div class="output-block" id="out-effort">
+      <div class="output-header">
+        <span class="output-dot dot-green"></span>⏱️ Estimativa de Esforço
+        <span class="new-badge" style="margin-left:4px">sequencial</span>
+      </div>
+      <div class="effort-summary" id="effort-summary" style="display:none">
+        <div class="ecard"><div class="val val-blue" id="sum-total">—</div><div class="lbl">Story Points Total</div></div>
+        <div class="ecard"><div class="val val-amber" id="sum-sprints">—</div><div class="lbl">Sprints Sugeridos</div></div>
+        <div class="ecard"><div class="val val-green">20</div><div class="lbl">SP / Sprint (base)</div></div>
+      </div>
+      <div class="output-body" id="body-effort"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Powered by <a href="https://anthropic.com" target="_blank" style="color:inherit">Anthropic Claude</a> · 
+    Hospedado no <a href="https://pages.github.com" target="_blank" style="color:inherit">GitHub Pages</a> · 
+    Proxy via <a href="https://workers.cloudflare.com" target="_blank" style="color:inherit">Cloudflare Workers</a>
+  </div>
+
+</div>
+
+<script>
+  const agentSystems = {
+    stories: `Você é especialista em histórias de usuário ágeis.
+Formato: "Como [persona], quero [ação], para [benefício]."
+Liste de 2 a 4 histórias numeradas (US-1, US-2...) com critérios de aceitação em bullet points.
+Responda em português.`,
+    criteria: `Você escreve critérios de aceitação no formato BDD (Dado/Quando/Então).
+Escreva 2-3 cenários cobrindo caminho feliz e ao menos um caso de borda.
+Seja objetivo. Responda em português.`,
+    risks: `Você é analista de riscos em requisitos de software.
+Identifique 3-5 pontos: ambiguidades, gaps, riscos técnicos ou de negócio.
+Liste numerado com uma linha de explicação por item. Responda em português.`,
+    prio: `Você prioriza requisitos com MoSCoW (Must Have / Should Have / Could Have / Won't Have).
+Classifique as funcionalidades e justifique brevemente cada uma. Responda em português.`,
+    effort: `Você é especialista em estimativa ágil de esforço.
+Estime cada história em story points usando escala Fibonacci: 1, 2, 3, 5, 8, 13, 21.
+
+Formato obrigatório por história:
+[US-X] Nome curto
+→ Story points: N
+→ Complexidade: baixa/média/alta
+→ Incerteza: baixo/médio/alto
+→ Justificativa: (1 linha)
+
+Ao final inclua exatamente:
+TOTAL: X story points
+SPRINTS: Y (velocidade 20 SP/sprint)
+
+Responda em português.`
+  };
+
+  function showPanel(id, tab) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    tab.classList.add('active');
+  }
+
+  async function callAgent(key, message) {
+    const workerUrl = document.getElementById('worker-url').value.trim();
+    if (!workerUrl) throw new Error('Informe a URL do Cloudflare Worker no campo acima.');
+
+    const res = await fetch(workerUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: agentSystems[key],
+        messages: [{ role: 'user', content: message }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error('Worker respondeu ' + res.status + ': ' + err);
+    }
+
+    const data = await res.json();
+    return data.content.map(b => b.text || '').join('\n');
+  }
+
+  function setStep(n, label) {
+    for (let i = 0; i < 5; i++) {
+      document.getElementById('dot-' + i).className =
+        'step-dot ' + (i < n ? 'done' : i === n ? 'active' : '');
+    }
+    document.getElementById('step-label').textContent = label;
+  }
+
+  function showOut(id, bodyId, html) {
+    document.getElementById(id).classList.add('visible');
+    document.getElementById(bodyId).innerHTML = html;
+  }
+
+  function mdToHtml(t) {
+    return t.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  }
+
+  function parseEffort(text) {
+    const tot  = text.match(/TOTAL:\s*(\d+)/i);
+    const spr  = text.match(/SPRINTS?:\s*(\d+)/i);
+    if (tot) {
+      document.getElementById('sum-total').textContent = tot[1];
+      document.getElementById('effort-summary').style.display = 'grid';
+    }
+    if (spr) document.getElementById('sum-sprints').textContent = spr[1];
+  }
+
+  async function runDemo() {
+    const req = document.getElementById('req-input').value.trim();
+    if (!req) return;
+
+    ['out-stories','out-criteria','out-risks','out-prio','out-effort']
+      .forEach(id => document.getElementById(id).classList.remove('visible'));
+    document.getElementById('effort-summary').style.display = 'none';
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true; btn.textContent = '⏳ Processando...';
+    document.getElementById('step-row').style.display = 'flex';
+
+    try {
+      setStep(0, 'Fase 1 — agentes em paralelo...');
+      const [stories, criteria, risks, prio] = await Promise.all([
+        callAgent('stories',  'Requisito: ' + req),
+        callAgent('criteria', 'Requisito: ' + req),
+        callAgent('risks',    'Requisito: ' + req),
+        callAgent('prio',     'Requisito: ' + req),
+      ]);
+
+      setStep(1, 'Histórias ✓'); showOut('out-stories',  'body-stories',  mdToHtml(stories));
+      setStep(2, 'Critérios ✓'); showOut('out-criteria', 'body-criteria', mdToHtml(criteria));
+      setStep(3, 'Riscos & Priorização ✓');
+      showOut('out-risks', 'body-risks', mdToHtml(risks));
+      showOut('out-prio',  'body-prio',  mdToHtml(prio));
+
+      setStep(3, 'Fase 2 — estimando esforço...');
+      const effort = await callAgent('effort',
+        'Estime o esforço em story points para estas histórias:\n\n' + stories);
+      showOut('out-effort', 'body-effort', mdToHtml(effort));
+      parseEffort(effort);
+
+      setStep(5, '✅ Análise completa!');
+    } catch (e) {
+      document.getElementById('step-label').textContent = '❌ ' + e.message;
+    }
+
+    btn.disabled = false; btn.textContent = '▶ Analisar requisito';
+  }
+</script>
+</body>
+</html>
